@@ -355,8 +355,8 @@ rows+=`<tr><td>${esc(name)}</td><td>${esc(id)} = ${esc(ex)}</td><td>${esc(full)}
 $("out_"+k).innerHTML=unitsUI(m)+warnUI(k,v)+`<div class="res">${res}</div>`+chartUI(k,v)+`<details><summary>Show all calculation steps</summary><table><tr><th>Name</th><th>Formula</th><th>Value</th></tr>${rows}</table></details>`}
 function brief(t){t=(t||"").trim();return t.length>100?t.slice(0,97).replace(/\s+\S*$/,"")+"…":t}
 function build(){$("nav").innerHTML=MODELS.map(m=>`<button id="b_${m.id}" onclick="tog('${m.id}')"><span>${esc(m.title)}</span><small>${esc(brief(m.obj))}</small></button>`).join("")+`<button id="b_edit" onclick="tog('edit')"><span>Edit / Add</span><small>Change a calculator or add a new one</small></button>`;
-$("calcs").innerHTML=MODELS.map(m=>`<div class="sec" id="s_${m.id}"><div class="card"><p class="sub"><b>Objective:</b> ${esc(m.obj||"")}</p><div id="in_${m.id}"></div><button class="btn" onclick="run('${m.id}')">Calculate</button><div class="cases" id="cs_${m.id}"></div><div class="tw" id="out_${m.id}"></div></div></div>`).join("");
-MODELS.forEach(m=>{render(m);caseUI(m.id)});presetUI()}
+$("calcs").innerHTML=MODELS.map(m=>`<div class="sec" id="s_${m.id}"><div class="card"><p class="sub"><b>Objective:</b> ${esc(m.obj||"")}</p><div id="in_${m.id}"></div><button class="btn" onclick="run('${m.id}')">Calculate</button><div class="tw" id="out_${m.id}"></div></div></div>`).join("");
+MODELS.forEach(m=>render(m));presetUI()}
 var CUR=null;
 function tog(i){show(i===CUR?null:i)}
 function show(i){CUR=i;[...MODELS.map(m=>m.id),"edit"].forEach(j=>{const a=$("s_"+j),b=$("b_"+j);if(a)a.classList.toggle("on",i==j);if(b)b.classList.toggle("on",i==j)});$("nav").classList.toggle("home",i===null);$("hint").style.display=i===null?"":"none"}
