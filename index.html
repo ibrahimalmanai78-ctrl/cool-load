@@ -168,6 +168,10 @@ body.rpt-on #rpt{display:block}
 #rpt th,#rpt td{border:1px solid #000;padding:5px 8px;text-align:left;color:#000;font-family:Arial,sans-serif}
 #rpt th{background:#e6e6e6;font-size:.85rem}#rpt td.n{text-align:right;width:34%;font-weight:700}
 @media print{body.rpt-on>*:not(#rpt){display:none!important}body.rpt-on #rpt{position:static;display:block;padding:0;overflow:visible}#rpt .noprint{display:none!important}#rpt th{background:#e6e6e6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#rpt .rm{color:#000}#rpt .cols{column-count:2;column-gap:16px}#rpt .cols table{break-inside:avoid;margin:0 0 8px}
+@media(max-width:600px){#rpt .cols{column-count:1}}
+@page{size:A4;margin:12mm}
+@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}body.rpt-on #rpt{font-size:9pt;padding:0}#rpt .rt{font-size:15pt}#rpt th,#rpt td{padding:2px 6px}#rpt table,#rpt .rh{break-inside:avoid}#rpt .cols{column-count:2}}
 </style>
 </head>
 <body>
@@ -179,7 +183,7 @@ body.rpt-on #rpt{display:block}
 <nav id="nav"></nav>
 <div id="calcs"></div>
 <div class="sec" id="s_edit"><div class="card">
-<div class="help"><b>Add or edit a calculator (no programming needed).</b> Pick a calculator or press + New calculator (for example for a new lecture), change the lines, then press Apply and Save.<br>
+<div class="help"><b>Add or edit a calculator (no programming needed).</b> Pick a calculator, change the lines, then press Apply and Save.<br>
 <b>Inputs</b> – one per line: <code>id | label | default | group | options</code>. Options are optional and make a tick choice, e.g. <code>Single=1 ; Double=0.8 ; Triple=0.65</code> or <code>Yes=1 ; No=0</code>; the chosen number becomes the variable.<br>
 <b>Formulas</b> – one per line: <code>id | name | expression | unit | flag</code>. Flag <code>*</code> shows it in the Results box; <code>@Group name</code> shows it in a box under that input group (like A = L*W under the dimensions); no flag keeps it in the calculation steps.<br>
 Expressions can use input ids, earlier formula ids, <code>+ − * / ^ ( )</code> and <code>sqrt, log10, ln, exp, abs, min, max, pow</code>. Lines starting with <code>#</code> are ignored. <br><b>Linked value</b> – to make an input change when another option is picked, add a 5th column like <code>by gl : 2.5 ; 2 ; 1.625</code> (the value for the 1st, 2nd, 3rd option of the input <code>gl</code>).<br><b>Keep it in the file:</b> press <b>Edit Code</b> (top right), choose the calculator, press <b>Insert calculator into code</b>, then Apply and Download. Changes made here are saved in this browser only.</div>
@@ -198,7 +202,7 @@ id | name | expression | unit | flag (* = show in results)
 Use only + - * / ^ ( ) and sqrt, log10, ln, exp, abs, min, max, pow. Put the given values as defaults.</code>
 3. Save the answer as a .txt file and press <b>Import file</b>.</div></details>
 <h3>Edit a calculator</h3>
-<label>Calculator</label><div class="tools"><select id="msel" onchange="loadEd()"></select><button class="btn alt" onclick="newCalc()">+ New calculator</button></div>
+<label>Calculator</label><div class="tools"><select id="msel" onchange="loadEd()"></select></div>
 <div class="grid" style="margin-top:8px"><div><label>Title</label><input id="e_ti"></div><div style="grid-column:1/-1"><label>Objective</label><input id="e_ob"></div></div>
 <h3>Inputs</h3><textarea id="e_in" spellcheck="false"></textarea>
 <h3>Formulas</h3><textarea id="e_fm" spellcheck="false"></textarea>
@@ -397,6 +401,7 @@ else if(n=="V"){if(A>0)set("H",V/A);else if(H>0&&V>0){A=V/H;set("A",A);fromA()}}
 document.addEventListener("input",e=>{const t=e.target,m=/^(\w+?)__/.exec(t.id||"");if(!(m&&MODELS.some(x=>x.id==m[1])))return;geo(m[1],t);
 if(t.dataset&&t.dataset.v&&t.dataset.i!==undefined)document.querySelectorAll("#in_"+m[1]+" input[data-by]").forEach(x=>{if(x.dataset.by==t.dataset.v){const a=x.dataset.vals.split(";").map(z=>z.trim()),v=a[+t.dataset.i];if(v!==undefined&&v!==""&&!isNaN(+v))x.value=v}});
 run(m[1])});
+if(MODELS.some(m=>m.title=="New calculator")){MODELS=MODELS.filter(m=>m.title!="New calculator");try{localStorage.setItem("tsp_calcs",JSON.stringify(MODELS))}catch(e){}}
 build();fillSel();show(null);
 
 function toggleTheme(){var t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("tsp_theme",t)}catch(e){}}
@@ -433,12 +438,13 @@ $("pre").onchange=function(){const p=PRE[this.value];if(!p)return;const A=parseF
 const set=(i,x)=>{const e=$(k+"__"+i);if(e){e.value=String(+x.toFixed(3));e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash")}};
 set("np",np);set("li",p[1]);set("co",np*p[2]);set("eqs",p[3]);set("eql",p[4]);set("ps",p[5]);set("pl",p[6]);run(k)}}
 function openRpt(doPrint){const k=(CUR&&MODELS.some(x=>x.id==CUR))?CUR:null;if(!k){toast("Open a calculator first, then press Print.");return}
-const m=MODELS.find(x=>x.id==k);run(k);let g=null,rows="";
-lines(m.inputs).forEach(r=>{if(r.length<3)return;const grp=r[3]||"Inputs";if(grp!==g){rows+=`<tr><th colspan="2">${esc(grp)}</th></tr>`;g=grp}
+const m=MODELS.find(x=>x.id==k);run(k);const G=[];let cur=null;
+lines(m.inputs).forEach(r=>{if(r.length<3)return;const grp=r[3]||"Inputs";if(!cur||cur.n!==grp){cur={n:grp,r:[]};G.push(cur)}
 const e=$(k+"__"+r[0]);let val="";if(e)val=e.value;else{const c=document.querySelector(`input[name="${k}__${r[0]}"]:checked`);val=c?c.parentElement.textContent.trim():r[2]}
-rows+=`<tr><td>${esc(r[1])}</td><td class="n">${esc(val)}</td></tr>`});
+cur.r.push(`<tr><td>${esc(r[1])}</td><td class="n">${esc(val)}</td></tr>`)});
+const rows=G.map(g=>`<table><tr><th colspan="2">${esc(g.n)}</th></tr>${g.r.join("")}</table>`).join("");
 const res=[...document.querySelectorAll("#out_"+k+" .tile")].map(t=>`<tr><td>${esc(t.querySelector("span").childNodes[0].textContent.trim())}</td><td class="n">${esc(t.querySelector("b").textContent)} ${esc(t.querySelector("small").textContent)}</td></tr>`).join("");
-$("rpt").innerHTML=`<div class="noprint rbar"><button class="btn" onclick="window.print()">Print</button><button class="btn alt" onclick="closeRpt()">Close</button></div><div class="rt">Cool Load – ${esc(m.title)}</div><p>${esc(m.obj||"")}</p><p>Date: ${new Date().toLocaleDateString()}</p><div class="rh">Inputs</div><table>${rows}</table><div class="rh">Results</div><table>${res||"<tr><td>No results</td></tr>"}</table>`;
+$("rpt").innerHTML=`<div class="noprint rbar"><button class="btn" onclick="window.print()">Print</button><button class="btn alt" onclick="closeRpt()">Close</button></div><div class="rt">Cool Load – ${esc(m.title)}</div><p class="rm">Date: ${new Date().toLocaleDateString()}</p><div class="rh">Results</div><table>${res||"<tr><td>No results</td></tr>"}</table><div class="rh">Inputs</div><div class="cols">${rows}</div>`;
 document.body.classList.add("rpt-on");$("rpt").scrollTop=0;if(doPrint)setTimeout(()=>{try{window.print()}catch(e){}},200)}
 function closeRpt(){document.body.classList.remove("rpt-on")}
 function edmsg(t){$("edmsg").textContent=t}
